@@ -1,0 +1,216 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --brand: #6366f1;
+  --bg: #f7f7fb;
+  --panel: #ffffff;
+  --btn: #0a1124;
+  --text: #0a1124;
+  --border: rgba(0, 0, 0, .12);
+  --radius: 14px;
+}
+/* 10 pastel presets — each one defines the complete look for both modes.
+   The dark/light button only switches which half is active. */
+
+html[data-theme='blush'][data-mode='light'] { color-scheme:light; --bg:#fff5f7; --panel:#ffffff; --brand:#ec4899; --btn:#9d174d; --text:#4a044e; --border:rgba(236,72,153,.28); }
+html[data-theme='blush'][data-mode='dark']  { color-scheme:dark;  --bg:#2a1320; --panel:#3d1d2e; --brand:#f9a8d4; --btn:#ffffff; --text:#fff1f2; --border:rgba(249,168,212,.25); }
+
+html[data-theme='peach'][data-mode='light'] { color-scheme:light; --bg:#fff7ed; --panel:#ffffff; --brand:#fb923c; --btn:#9a3412; --text:#431407; --border:rgba(251,146,60,.28); }
+html[data-theme='peach'][data-mode='dark']  { color-scheme:dark;  --bg:#2b1a10; --panel:#3b2417; --brand:#fdba74; --btn:#ffffff; --text:#fff7ed; --border:rgba(253,186,116,.25); }
+
+html[data-theme='lemon'][data-mode='light'] { color-scheme:light; --bg:#fefce8; --panel:#ffffff; --brand:#eab308; --btn:#854d0e; --text:#422006; --border:rgba(234,179,8,.30); }
+html[data-theme='lemon'][data-mode='dark']  { color-scheme:dark;  --bg:#26240a; --panel:#353112; --brand:#fde047; --btn:#ffffff; --text:#fefce8; --border:rgba(253,224,71,.24); }
+
+html[data-theme='mint'][data-mode='light'] { color-scheme:light; --bg:#f0fdf8; --panel:#ffffff; --brand:#10b981; --btn:#065f46; --text:#022c22; --border:rgba(16,185,129,.28); }
+html[data-theme='mint'][data-mode='dark']  { color-scheme:dark;  --bg:#07251f; --panel:#0c352c; --brand:#6ee7b7; --btn:#ffffff; --text:#ecfdf5; --border:rgba(110,231,183,.25); }
+
+html[data-theme='sage'][data-mode='light'] { color-scheme:light; --bg:#f7fee7; --panel:#ffffff; --brand:#65a30d; --btn:#3f6212; --text:#1a2e05; --border:rgba(101,163,13,.28); }
+html[data-theme='sage'][data-mode='dark']  { color-scheme:dark;  --bg:#1a2109; --panel:#27320f; --brand:#bef264; --btn:#ffffff; --text:#f7fee7; --border:rgba(190,242,100,.24); }
+
+html[data-theme='sky'][data-mode='light'] { color-scheme:light; --bg:#f0f9ff; --panel:#ffffff; --brand:#0ea5e9; --btn:#075985; --text:#082f49; --border:rgba(14,165,233,.28); }
+html[data-theme='sky'][data-mode='dark']  { color-scheme:dark;  --bg:#082032; --panel:#0e2c44; --brand:#7dd3fc; --btn:#ffffff; --text:#f0f9ff; --border:rgba(125,211,252,.25); }
+
+html[data-theme='aqua'][data-mode='light'] { color-scheme:light; --bg:#ecfeff; --panel:#ffffff; --brand:#06b6d4; --btn:#155e75; --text:#083344; --border:rgba(6,182,212,.28); }
+html[data-theme='aqua'][data-mode='dark']  { color-scheme:dark;  --bg:#06232a; --panel:#0b323d; --brand:#99f6e4; --btn:#ffffff; --text:#ecfeff; --border:rgba(153,246,228,.24); }
+
+html[data-theme='periwinkle'][data-mode='light'] { color-scheme:light; --bg:#f5f7ff; --panel:#ffffff; --brand:#6366f1; --btn:#3730a3; --text:#1e1b4b; --border:rgba(99,102,241,.28); }
+html[data-theme='periwinkle'][data-mode='dark']  { color-scheme:dark;  --bg:#111a33; --panel:#1b2747; --brand:#a5b4fc; --btn:#ffffff; --text:#eef2ff; --border:rgba(165,180,252,.25); }
+
+html[data-theme='lavender'][data-mode='light'] { color-scheme:light; --bg:#f7f5ff; --panel:#ffffff; --brand:#8b5cf6; --btn:#5b21b6; --text:#2e1065; --border:rgba(139,92,246,.28); }
+html[data-theme='lavender'][data-mode='dark']  { color-scheme:dark;  --bg:#1c1533; --panel:#2a2048; --brand:#c4b5fd; --btn:#ffffff; --text:#f5f3ff; --border:rgba(196,181,253,.25); }
+
+html[data-theme='cocoa'][data-mode='light'] { color-scheme:light; --bg:#faf6f2; --panel:#ffffff; --brand:#b45309; --btn:#78350f; --text:#3b2415; --border:rgba(180,83,9,.26); }
+html[data-theme='cocoa'][data-mode='dark']  { color-scheme:dark;  --bg:#241c17; --panel:#33281f; --brand:#d6b4a0; --btn:#ffffff; --text:#faf6f2; --border:rgba(214,180,160,.24); }
+
+
+html[data-theme='mono'][data-mode='light'] { color-scheme:light; --bg:#f4f4f5; --panel:#ffffff; --brand:#52525b; --btn:#18181b; --text:#18181b; --border:rgba(24,24,27,.14); }
+html[data-theme='mono'][data-mode='dark']  { color-scheme:dark;  --bg:#0c0c0c; --panel:#171717; --brand:#a3a3a3; --btn:#ffffff; --text:#f5f5f5; --border:rgba(255,255,255,.14); }
+
+html[data-theme='terminal'][data-mode='light'] { color-scheme:light; --bg:#f2fbf4; --panel:#ffffff; --brand:#15803d; --btn:#14532d; --text:#052e16; --border:rgba(21,128,61,.30); }
+html[data-theme='terminal'][data-mode='dark']  { color-scheme:dark;  --bg:#050b07; --panel:#0b1710; --brand:#22c55e; --btn:#ffffff; --text:#dcfce7; --border:rgba(34,197,94,.26); }
+html[data-theme='terminal'] body,
+html[data-theme='terminal'] .editor-font { font-family: 'JetBrains Mono', monospace !important; }
+
+html[data-theme='code'][data-mode='light'] { color-scheme:light; --bg:#f5f8ff; --panel:#ffffff; --brand:#2563eb; --btn:#1e3a8a; --text:#1e293b; --border:rgba(37,99,235,.28); }
+html[data-theme='code'][data-mode='dark']  { color-scheme:dark;  --bg:#111827; --panel:#1e293b; --brand:#61afef; --btn:#ffffff; --text:#e2e8f0; --border:rgba(97,175,239,.26); }
+html[data-theme='code'] .editor-font { font-family: 'JetBrains Mono', monospace !important; }
+
+/* Route legacy hardcoded surfaces through the active theme variables. */
+html[data-theme] .bg-white { background-color: var(--panel) !important; }
+html[data-theme] .dark\:bg-\[\#0a1124\] { background-color: var(--bg) !important; }
+html[data-theme] .dark\:bg-\[\#0d152b\] { background-color: var(--panel) !important; }
+
+/* Every dark-mode accent is a light color — use dark text on brand buttons. */
+html.dark .bg-brand { color: #0a1124 !important; }
+
+/* Primary buttons and soft controls follow the customizable button color. */
+html[data-theme] .bg-\[\#0a1124\],
+html[data-theme] .dark\:bg-white { background-color: var(--btn) !important; }
+html[data-theme] .bg-black\/5,
+html[data-theme] .dark\:bg-white\/5,
+html[data-theme] .dark\:bg-white\/10 { background-color: color-mix(in srgb, var(--btn) 10%, transparent) !important; }
+html[data-theme] .bg-black\/\[0\.02\],
+html[data-theme] .bg-black\/\[0\.03\],
+html[data-theme] .dark\:bg-white\/\[0\.05\],
+html[data-theme] .dark\:bg-black\/20 { background-color: color-mix(in srgb, var(--btn) 6%, transparent) !important; }
+
+/* Borders and body text are customizable too. */
+html[data-theme] .border-black\/5,
+html[data-theme] .border-black\/10,
+html[data-theme] .border-black\/\[0\.08\],
+html[data-theme] .dark\:border-white\/10,
+html[data-theme] .dark\:border-white\/\[0\.05\] { border-color: var(--border) !important; }
+html[data-theme] body,
+html[data-theme] .text-\[\#0a1124\],
+html[data-theme] .dark\:text-white { color: var(--text) !important; }
+
+/* Chromium keeps the old computed color when a CSS variable changes on a
+   transitioning element. Theme colors must update instantly. */
+html[data-theme] *, html[data-theme] *::before, html[data-theme] *::after {
+  transition: none !important;
+}
+
+/* Radius applies to buttons, cards, inputs AND popups/modals (never pills). */
+.rounded, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl,
+.rounded-\[14px\], .rounded-\[16px\], .rounded-\[2rem\] {
+  border-radius: var(--radius) !important;
+}
+
+html.no-reveal [data-reveal] {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background: var(--bg);
+  color: var(--panel);
+  overflow: hidden;
+}
+html:not(.dark) body { color: #0a1124; }
+html.dark body { color: #fff; }
+
+.font-mono { font-family: 'JetBrains Mono', monospace !important; }
+
+.shared-note-body {
+  font-family: 'Outfit', sans-serif;
+  font-size: 15px;
+  line-height: 1.7;
+  word-break: break-word;
+  color: var(--text);
+}
+.shared-note-body a { color: var(--brand); text-decoration: underline; }
+.shared-note-body ul, .shared-note-body ol { padding-left: 24px; margin: 8px 0; }
+.shared-note-body ul { list-style: disc; }
+.shared-note-body ol { list-style: decimal; }
+.shared-note-body h1, .shared-note-body h2, .shared-note-body h3 { font-weight: 900; margin: 12px 0 6px; }
+.shared-note-body blockquote { border-left: 3px solid var(--brand); padding-left: 12px; opacity: .8; }
+.shared-note-body pre, .shared-note-body code { font-family: 'JetBrains Mono', monospace; }
+
+.scrollbar-none { scrollbar-width: none; }
+.scrollbar-none::-webkit-scrollbar { display: none; }
+
+@media (max-width: 639px) {
+  .sidebar-open .editor-gutter { display: none; }
+}
+
+.note-rich-body { min-height: 10rem; color: var(--text); }
+.note-rich-body:empty::before { content: attr(data-placeholder); opacity: .35; pointer-events: none; }
+.note-rich-body h1 { font-size: 1.5rem; font-weight: 900; margin: .5rem 0; }
+.note-rich-body h2 { font-size: 1.2rem; font-weight: 900; margin: .5rem 0; }
+.note-rich-body ul { list-style: disc; padding-left: 1.5rem; }
+.note-rich-body ol { list-style: decimal; padding-left: 1.5rem; }
+.note-rich-body blockquote { border-left: 3px solid var(--brand); padding-left: .75rem; opacity: .8; }
+.note-rich-body pre { font-family: 'JetBrains Mono', monospace; background: rgba(128,128,128,.1); padding: .75rem; border-radius: .75rem; }
+.note-rich-body img { max-width: 100%; border-radius: .75rem; }
+.note-rich-body a { color: var(--brand); text-decoration: underline; }
+
+.rich-editor mark, .shared-note-body mark {
+  background-color: var(--brand);
+  color: #0a1124;
+  padding: 0 .15em;
+  border-radius: 3px;
+}
+
+.rich-editor {
+  font-family: 'Outfit', sans-serif;
+  font-size: 15px;
+  line-height: 1.7;
+  word-break: break-word;
+  color: var(--text);
+}
+.rich-editor:empty::before,
+.rich-editor:has(> br:only-child)::before {
+  content: attr(data-placeholder);
+  opacity: .35;
+  pointer-events: none;
+}
+.rich-editor b, .rich-editor strong { font-weight: 800; }
+.rich-editor a { color: var(--brand); text-decoration: underline; }
+.rich-editor ul, .rich-editor ol { padding-left: 24px; margin: 8px 0; }
+.rich-editor ul { list-style: disc; }
+.rich-editor ol { list-style: decimal; }
+.rich-editor h1, .rich-editor h2, .rich-editor h3 { font-weight: 900; margin: 12px 0 6px; }
+.rich-editor h1 { font-size: 1.6em; }
+.rich-editor h2 { font-size: 1.35em; }
+.rich-editor h3 { font-size: 1.15em; }
+.rich-editor blockquote { border-left: 3px solid var(--brand); padding-left: 12px; opacity: .8; margin: 8px 0; }
+.rich-editor pre, .rich-editor code { font-family: 'JetBrains Mono', monospace; }
+.rich-editor table { border-collapse: collapse; }
+.rich-editor td, .rich-editor th { border: 1px solid var(--border); padding: 4px 8px; }
+
+.editor-font {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  line-height: 24px;
+  tab-size: 2;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.editor-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.editor-scroll::-webkit-scrollbar-thumb { background: rgba(128,128,128,.35); border-radius: 99px; }
+.editor-scroll::-webkit-scrollbar-track { background: transparent; }
+
+.tok-key { color: #c678dd; }
+.tok-str { color: #98c379; }
+.tok-num { color: #d19a66; }
+.tok-com { color: #7f848e; font-style: italic; }
+.tok-fn  { color: #61afef; }
+
+@keyframes toastUp {
+  from { opacity: 0; transform: translate(-50%, 24px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+.animate-toast-up { animation: toastUp .25s ease-out; }
+
+@keyframes pulseDot { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+.live-dot { animation: pulseDot 1.8s ease-in-out infinite; }
