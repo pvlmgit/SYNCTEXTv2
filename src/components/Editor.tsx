@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft, Bold, Check, ChevronDown, ClipboardPaste, Code2, Copy, Download, Eraser,
   FileText, FolderOpen, Italic, Link2, List, Lock, Menu, Moon, MoreVertical, Pencil, Plus,
-  QrCode, Redo2, RefreshCw, Save, Settings2, Share2, Sun, Trash2, Underline, Undo2, UserRound, X,
+  Monitor, Play, QrCode, Redo2, RefreshCw, Save, Settings2, Share2, Smartphone, Sun, Tablet, Trash2, Underline, Undo2, UserRound, X,
 } from 'lucide-react'
 import {
   announcePresence, clearTyping, defaultTabs, emailKey, leaveRoom, setSavedFlag, setTyping,
@@ -47,17 +47,34 @@ function escapeHtml(s: string) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
-function highlight(code: string) {
+const LANG_TOKENS: Record<string, RegExp> = {
+  javascript: TOKEN,
+  html: /(<!--[\s\S]*?-->|<\/?[A-Za-z][\w-]*|[A-Za-z-]+(?==)|"(?:[^"\\]|\\.)*"|'[^']*')/g,
+  css: /(\/\*[\s\S]*?\*\/|[.#]?[A-Za-z][\w-]*(?=\s*:)|#[0-9a-fA-F]{3,8}\b|-?\b\d+(?:\.\d+)?(?:px|rem|em|%)?\b|"(?:[^"\\]|\\.)*")/g,
+  python: /(#[^\n]*|"""[\s\S]*?"""|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:def|class|return|if|elif|else|for|while|import|from|as|try|except|with|lambda|True|False|None|and|or|not|in|is)\b|\b\d+(?:\.\d+)?\b)/g,
+  json: /("(?:\\.|[^"\\])*"\s*:|\b(?:true|false|null)\b|-?\b\d+(?:\.\d+)?\b|"(?:\\.|[^"\\])*")/g,
+}
+
+function detectCodeKind(code: string): 'html' | 'css' | 'js' {
+  if (/^\s*<!doctype|<\/?[A-Za-z][\w-]*(?:\s|\/?>)/.test(code)) return 'html'
+  if (/@media|:root|\b(?:body|html)\s*\{|[.#]?[\w-]+\s*\{[^}]*:/m.test(code)) return 'css'
+  return 'js'
+}
+
+function highlight(code: string, lang = 'javascript') {
+  const pattern = LANG_TOKENS[lang] || TOKEN
   let out = ''
   let last = 0
-  for (const m of code.matchAll(TOKEN)) {
+  for (const m of code.matchAll(pattern)) {
     const i = m.index ?? 0
     out += escapeHtml(code.slice(last, i))
     const t = m[0]
     let cls = 'tok-key'
-    if (/^\/\/|^\/\*/.test(t)) cls = 'tok-com'
+    if (lang === 'python' && t.startsWith('#')) cls = 'tok-com'
+    else if (/^(\/\/|\/\*|<!--)/.test(t)) cls = 'tok-com'
     else if (/^["'`]/.test(t)) cls = 'tok-str'
-    else if (/^\d/.test(t)) cls = 'tok-num'
+    else if (/^-?\d/.test(t)) cls = 'tok-num'
+    else if (/^<\/?/.test(t)) cls = 'tok-fn'
     out += `<span class="${cls}">${escapeHtml(t)}</span>`
     last = i + t.length
   }
@@ -79,7 +96,25 @@ export default function Editor({ pin, user, displayName, dark, settings, onToggl
   const [showToolbarMenu, setShowToolbarMenu] = useState(false)
   const [showModeMenu, setShowModeMenu] = useState(false)
   const [showTopMenu, setShowTopMenu] = useState(false)
+  const [runOutput, setRunOutput] = useState<string[] | null>(null)
+  const [runView, setRunView] = useState<'preview' | null>(null)
+  const [splitRatio, setSplitRatio] = useState(50)
+  const [consoleHeight, setConsoleHeight] = useState(160)
+  const [previewState, setPreviewState] = useState<'split' | 'full' | 'min' | 'hidden'>('split')
+  const [previewDevice, setPreviewDevice] = useState<'pc' | 'tablet' | 'mobile'>('pc')
+  const [previewSource, setPreviewSource] = useState('')
+  const splitRef = useRef<HTMLDivElement>(null)
+  const runToken = useRef(0)
+
   const forkSource = sessionStorage.getItem(`synctext-fork-${pin}`)
+
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      if (e.data?.type === 'synctext-run' && e.data.token === runToken.current) setRunOutput(e.data.lines as string[])
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [])
   const undoStack = useRef<string[]>([])
   const redoStack = useRef<string[]>([])
   const historySnapshot = useRef<string | null>(null)
@@ -249,6 +284,7 @@ export default function Editor({ pin, user, displayName, dark, settings, onToggl
   }
 
   function changeMode(next: TabType) {
+    setRunView(null)
     const nextTabs = tabs.map((t) => (t.id === active.id ? { ...t, type: next } : t))
     setTabs(nextTabs)
     push(nextTabs)
@@ -401,6 +437,60 @@ export default function Editor({ pin, user, displayName, dark, settings, onToggl
     }
   }
 
+  function startSplitResize() {
+    const move = (ev: MouseEvent) => {
+      const box = splitRef.current
+      if (!box) return
+      const rect = box.getBoundingClientRect()
+      setSplitRatio(Math.min(80, Math.max(20, ((ev.clientX - rect.left) / rect.width) * 100)))
+    }
+    const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up) }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+  }
+
+  function startConsoleResize(startY: number) {
+    const move = (ev: MouseEvent) => setConsoleHeight(Math.min(420, Math.max(90, consoleHeight + (startY - ev.clientY))))
+    const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up) }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+  }
+
+  function runCode() {
+    if (mode !== 'code') return
+    setPreviewState(window.innerWidth < 640 ? 'full' : 'split')
+    if (window.innerWidth < 640) setSidebar(false)
+    const kind = detectCodeKind(content)
+    if (kind !== 'js') {
+      setPreviewSource(kind === 'css'
+        ? `<!doctype html><meta charset="utf-8"><style>body{margin:0;display:grid;place-items:center;min-height:100vh;background:#f6f7fb;font-family:system-ui,sans-serif}.demo{padding:32px;border-radius:16px;background:#fff;box-shadow:0 12px 40px rgba(0,0,0,.1)}${content}</style><div class="demo"><h1>Preview</h1><p>Your CSS is applied to this box.</p><button>Sample button</button></div>`
+        : content)
+      setRunOutput(null)
+      setRunView('preview')
+      return
+    }
+    setRunView(null)
+    const token = ++runToken.current
+    setRunOutput([])
+    const html = `<!doctype html><meta charset="utf-8"><script>(function(){
+      var lines=[];
+      var fmt=function(x){try{return typeof x==='object'?JSON.stringify(x):String(x)}catch(e){return String(x)}};
+      var push=function(){lines.push(Array.prototype.map.call(arguments,fmt).join(' '))};
+      console.log=push; console.info=push; console.warn=function(){lines.push('WARN '+Array.prototype.map.call(arguments,fmt).join(' '))};
+      console.error=function(){lines.push('ERROR '+Array.prototype.map.call(arguments,fmt).join(' '))};
+      window.onerror=function(m){lines.push('ERROR '+m); done()};
+      function done(){parent.postMessage({type:'synctext-run',token:${token},lines:lines},'*')}
+      try{(0,eval)(${JSON.stringify(content)})}catch(e){lines.push('ERROR '+((e&&e.message)||e))}
+      done();
+    })();<\/script>`
+    const frame = document.createElement('iframe')
+    frame.sandbox.add('allow-scripts')
+    frame.style.display = 'none'
+    frame.srcdoc = html
+    document.body.appendChild(frame)
+    window.setTimeout(() => frame.remove(), 2000)
+  }
+
   function downloadTxt() {
     const text = tabsRef.current.map((t) => `# ${t.title}\n${t.content.replace(/<[^>]+>/g, '')}`).join('\n\n')
     const blob = new Blob([text], { type: 'text/plain' })
@@ -442,7 +532,7 @@ export default function Editor({ pin, user, displayName, dark, settings, onToggl
   const fmtBtn = (key: string) => `relative z-10 shrink-0 w-7 h-7 rounded-lg flex items-center justify-center ${activeFormats[key] ? 'bg-brand text-white' : 'opacity-60 hover:opacity-100 bg-black/5 dark:bg-white/5'}`
 
   const lines = content.split('\n').length
-  const html = useMemo(() => (mode === 'code' ? highlight(content) : escapeHtml(content) + '\n'), [content, mode])
+  const html = useMemo(() => (mode === 'code' ? highlight(content, detectCodeKind(content) === 'html' ? 'html' : detectCodeKind(content) === 'css' ? 'css' : 'javascript') : escapeHtml(content) + '\n'), [content, mode])
   const modeLabel = mode === 'text' ? 'Text Mode' : mode === 'code' ? 'Code Mode' : 'Rich Mode'
 
   // Desktop actions: plain icon + label, one line. Whatever doesn't fit moves
@@ -454,6 +544,7 @@ export default function Editor({ pin, user, displayName, dark, settings, onToggl
   const measureRef = useRef<HTMLDivElement>(null)
 
   const actions: { id: string; label: string; icon: typeof Save; run: () => void; badge?: number }[] = [
+    ...(mode === 'code' ? [{ id: 'run', label: 'Run code', icon: Play, run: runCode }] : []),
     { id: 'pin', label: 'Room PIN', icon: Lock, run: () => onOpenModal('pin') },
     { id: 'share', label: 'Share', icon: Share2, run: () => onOpenModal('share') },
     { id: 'qr', label: 'QR', icon: QrCode, run: () => onOpenModal('qr') },
@@ -524,17 +615,6 @@ export default function Editor({ pin, user, displayName, dark, settings, onToggl
         <button onClick={() => changeMode('text')} className={`relative z-10 shrink-0 h-7 px-3 rounded-lg text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 ${mode === 'text' ? 'bg-brand/10 text-brand' : 'opacity-40 hover:opacity-70'}`}><span className="font-mono">T</span> Text Mode{mode === 'text' && <span className="w-1.5 h-1.5 rounded-full bg-brand" />}</button>
         <button onClick={() => changeMode('code')} className={`relative z-10 shrink-0 h-7 px-3 rounded-lg text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 ${mode === 'code' ? 'bg-brand/10 text-brand' : 'opacity-40 hover:opacity-70'}`}><Code2 size={12} /> Code Mode{mode === 'code' && <span className="w-1.5 h-1.5 rounded-full bg-brand" />}</button>
         <button onClick={() => changeMode('rich')} className={`relative z-10 shrink-0 h-7 px-3 rounded-lg text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 ${mode === 'rich' ? 'bg-brand/10 text-brand' : 'opacity-40 hover:opacity-70'}`}><Bold size={12} /> Rich Mode{mode === 'rich' && <span className="w-1.5 h-1.5 rounded-full bg-brand" />}</button>
-        {mode === 'rich' && (
-          <>
-            <div className="w-px h-5 bg-black/10 dark:bg-white/10 mx-1 shrink-0" />
-            <button onClick={() => richCommand('bold')} title="Bold" className={fmtBtn('bold')}><Bold size={13} /></button>
-            <button onClick={() => richCommand('italic')} title="Italic" className={fmtBtn('italic')}><Italic size={13} /></button>
-            <button onClick={() => richCommand('underline')} title="Underline" className={fmtBtn('underline')}><Underline size={13} /></button>
-            <button onClick={() => richCommand('insertUnorderedList')} title="Bullet list" className={fmtBtn('insertUnorderedList')}><List size={13} /></button>
-            <button onClick={() => { const url = window.prompt('Link URL'); if (url) richCommand('createLink', url) }} title="Insert link" className="relative z-10 shrink-0 w-8 h-8 rounded-lg opacity-60 hover:opacity-100 flex items-center justify-center"><Link2 size={13} /></button>
-            <button onClick={() => clearFormatting()} title="Clear formatting" className="relative z-10 shrink-0 w-8 h-8 rounded-lg flex items-center justify-center opacity-70 hover:opacity-100 bg-black/5 dark:bg-white/5"><Eraser size={13} /></button>
-          </>
-        )}
       </div>
       <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
         <button onClick={undo} title="Undo" className="h-8 px-1.5 rounded-lg hover:opacity-100 opacity-70 flex items-center gap-1.5"><Undo2 size={14} className="sm:w-[13px]" /><span className="hidden sm:inline text-[9px] font-black uppercase tracking-widest">Undo</span></button>
@@ -542,7 +622,7 @@ export default function Editor({ pin, user, displayName, dark, settings, onToggl
       </div>
       <div ref={actionsRef} className="hidden sm:flex flex-1 min-w-0 items-center justify-end gap-1 overflow-hidden">
         {actions.slice(0, visibleCount).map((a) => (
-          <button key={a.id} onClick={a.run} title={a.label} className="relative shrink-0 h-8 px-1.5 flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest opacity-70 hover:opacity-100 whitespace-nowrap">
+          <button key={a.id} onClick={a.run} title={a.label} className={`relative shrink-0 h-8 flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest whitespace-nowrap ${a.id === 'run' ? 'px-2.5 rounded-lg bg-brand text-white' : 'px-1.5 opacity-70 hover:opacity-100'}`}>
             <a.icon size={13} /><span>{a.label}</span>
             {a.badge ? <span className="min-w-3.5 h-3.5 px-0.5 rounded-full bg-brand text-white text-[8px] flex items-center justify-center">{a.badge}</span> : null}
           </button>
@@ -550,7 +630,7 @@ export default function Editor({ pin, user, displayName, dark, settings, onToggl
       </div>
       <div ref={measureRef} aria-hidden className="pointer-events-none invisible absolute flex gap-1 whitespace-nowrap -z-50">
         {actions.map((a) => (
-          <span key={a.id} className="h-8 px-1.5 flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest"><a.icon size={13} /><span>{a.label}</span></span>
+          <span key={a.id} className={`h-8 flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest ${a.id === 'run' ? 'px-2.5 rounded-lg bg-brand text-white' : 'px-1.5'}`}><a.icon size={13} /><span>{a.label}</span></span>
         ))}
       </div>
       <div className="flex items-center gap-1 ml-auto pl-2 shrink-0">
@@ -561,7 +641,7 @@ export default function Editor({ pin, user, displayName, dark, settings, onToggl
         {showToolbarMenu && (
           <div className="absolute right-0 top-9 z-40 w-44 p-1.5 rounded-xl bg-white dark:bg-[#0d152b] border border-black/10 dark:border-white/10 shadow-xl">
             {(isDesktop ? overflowActions : actions).map((a) => (
-              <button key={a.id} onClick={() => { a.run(); setShowToolbarMenu(false) }} className="w-full flex items-center gap-2 px-2 py-1.5 text-[10px] font-bold rounded-lg hover:bg-black/5 dark:hover:bg-white/10"><a.icon size={12} /><span>{a.label}</span>{a.badge ? <span className="ml-auto min-w-4 h-4 px-0.5 rounded-full bg-brand text-white text-[8px] flex items-center justify-center">{a.badge}</span> : null}</button>
+              <button key={a.id} onClick={() => { a.run(); setShowToolbarMenu(false) }} className={`w-full flex items-center gap-2 px-2 py-1.5 text-[10px] font-bold rounded-lg ${a.id === 'run' ? 'bg-brand text-white' : 'hover:bg-black/5 dark:hover:bg-white/10'}`}><a.icon size={12} /><span>{a.label}</span>{a.badge ? <span className="ml-auto min-w-4 h-4 px-0.5 rounded-full bg-brand text-white text-[8px] flex items-center justify-center">{a.badge}</span> : null}</button>
             ))}
           </div>
         )}
@@ -645,7 +725,10 @@ export default function Editor({ pin, user, displayName, dark, settings, onToggl
           ) : (
             <button onClick={() => onOpenModal(user ? 'profile' : 'login')} className="sm:hidden shrink-0 w-8 h-8 rounded-full bg-brand text-white flex items-center justify-center z-10 text-[10px] font-black">{displayName.charAt(0).toUpperCase()}</button>
           )}
-          <button onClick={() => onOpenModal(user ? 'profile' : 'login')} title="Account" className="hidden sm:flex shrink-0 h-8 px-2 rounded-full bg-black/5 dark:bg-white/5 text-[9px] font-black uppercase tracking-widest items-center gap-1.5 whitespace-nowrap z-10">
+          {runView === 'preview' && previewState === 'hidden' && (
+            <button onClick={() => setPreviewState('split')} className="hidden sm:flex shrink-0 h-8 px-2 rounded-[var(--radius)] bg-brand text-white text-[9px] font-black uppercase tracking-widest items-center whitespace-nowrap z-10">Show preview</button>
+          )}
+          <button onClick={() => onOpenModal(user ? 'profile' : 'login')} title="Account" className="hidden sm:flex shrink-0 h-8 px-2 rounded-[var(--radius)] bg-black/5 dark:bg-white/5 text-[9px] font-black uppercase tracking-widest items-center gap-1.5 whitespace-nowrap z-10">
             {user?.photoURL ? <img src={user.photoURL} alt="" className="w-5 h-5 rounded-full object-cover" /> : <UserRound size={13} />}<span>Account</span>
           </button>
         </div>
@@ -734,7 +817,8 @@ export default function Editor({ pin, user, displayName, dark, settings, onToggl
           </>
         )}
 
-        <div className="flex-1 relative min-w-0 bg-white dark:bg-[#0a1124]">
+        <div ref={splitRef} className="flex-1 min-w-0 flex relative bg-white dark:bg-[#0a1124]">
+          <div className="relative min-w-0" style={{ display: runView === 'preview' && previewState === 'full' ? 'none' : undefined, width: runView === 'preview' && previewState === 'split' ? `${splitRatio}%` : '100%' }}>
           {settings.showGutter && mode !== 'rich' && (
             <div ref={gutterRef} className="editor-gutter absolute left-0 top-0 bottom-0 w-9 sm:w-12 overflow-hidden pt-6 pb-6 text-right pr-2 sm:pr-3 font-mono text-[13px] leading-6 select-none bg-black/[0.02] dark:bg-white/[0.02] text-black/40 dark:text-white/40 z-20 pointer-events-none">
               {Array.from({ length: lines }, (_, i) => <div key={i}>{i + 1}</div>)}
@@ -775,8 +859,55 @@ export default function Editor({ pin, user, displayName, dark, settings, onToggl
             </div>
           )}
           {!room && <div className="absolute bottom-3 right-4 text-[9px] font-black uppercase tracking-widest opacity-30 z-3">Connecting…</div>}
+          </div>
+          {runView === 'preview' && previewState === 'min' && (
+            <button onClick={() => setPreviewState('split')} className="w-8 shrink-0 flex items-center justify-center bg-brand/10 text-brand text-[9px] font-black" title="Restore preview">P</button>
+          )}
+          {runView === 'preview' && (previewState === 'split' || previewState === 'full') && (
+            <>
+              {previewState === 'split' && <div onMouseDown={(e) => { e.preventDefault(); startSplitResize() }} title="Drag to resize" className="w-1.5 shrink-0 cursor-col-resize bg-brand/20 hover:bg-brand" />}
+              <div className="relative flex-1 min-w-0 flex flex-col bg-black/5 dark:bg-black/20">
+                <div className="flex items-center gap-1 px-2 py-1 border-b border-black/10 dark:border-white/10 text-[9px] font-black uppercase tracking-widest shrink-0">
+                  <span className="text-brand">Preview</span>
+                  <div className="ml-auto flex items-center gap-1">
+                    {([['pc', Monitor, 'PC'], ['tablet', Tablet, 'Tablet'], ['mobile', Smartphone, 'Mobile']] as const).map(([id, Icon, label]) => (
+                      <button key={id} onClick={() => setPreviewDevice(id)} title={label} className={`flex items-center gap-1 px-1.5 py-0.5 rounded-md ${previewDevice === id ? 'bg-brand text-white' : 'hover:bg-black/10 dark:hover:bg-white/10'}`}><Icon size={12} /><span className="hidden sm:inline">{label}</span></button>
+                    ))}
+                    <button onClick={() => { if (previewState === 'full') setPreviewState('split'); else { setPreviewState('full'); setSidebar(false) } }} className="px-1.5 py-0.5 rounded-md hover:bg-black/10 dark:hover:bg-white/10">{previewState === 'full' ? 'Exit' : 'Full'}</button>
+                    <button onClick={() => setPreviewState('min')} className="px-1.5 py-0.5 rounded-md hover:bg-black/10 dark:hover:bg-white/10">Min</button>
+                    <button onClick={() => setPreviewState('hidden')} className="px-1.5 py-0.5 rounded-md hover:bg-black/10 dark:hover:bg-white/10">Hide</button>
+                    <button onClick={() => setRunView(null)} title="Close preview" className="flex items-center gap-1 px-1.5 py-0.5 rounded-md hover:bg-black/10 dark:hover:bg-white/10"><X size={12} /><span className="hidden sm:inline">Close</span></button>
+                  </div>
+                </div>
+                <div className={`flex-1 min-h-0 overflow-auto p-2 flex justify-center ${previewDevice !== 'pc' ? 'bg-black/10 dark:bg-black/40' : ''}`}>
+                  <div className={previewDevice === 'mobile' ? 'w-[375px] max-w-full h-full bg-white rounded-lg overflow-hidden border-4 border-black/30' : previewDevice === 'tablet' ? 'w-[768px] max-w-full h-full bg-white rounded-lg overflow-hidden border-4 border-black/20' : 'w-full h-full bg-white'}>
+                    <iframe srcDoc={previewSource} sandbox="allow-scripts" title="HTML preview" className="w-full h-full border-0 bg-white" />
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </div>
+
+      {runOutput && (
+        <div className="shrink-0 overflow-auto border-t border-black/5 dark:border-white/10 bg-white dark:bg-[#0a1124] z-10" style={{ height: consoleHeight }}>
+          <div onMouseDown={(e) => { e.preventDefault(); startConsoleResize(e.clientY) }} title="Drag to resize output" className="h-1.5 cursor-row-resize bg-brand/20 hover:bg-brand" />
+          <div className="flex items-center gap-2 px-3 sm:px-4 py-1.5 text-[9px] font-black uppercase tracking-[0.16em] text-brand">
+            <span>Output · console</span>
+            <button onClick={() => setRunOutput(null)} title="Close output" className="ml-auto opacity-50 hover:opacity-100"><X size={13} /></button>
+          </div>
+          <div className="px-3 sm:px-4 pb-3 font-mono text-[11px] leading-6">
+            {runOutput.length === 0 ? (
+              <span className="opacity-40">(no output)</span>
+            ) : runOutput.map((line, i) => (
+              <div key={i} className={line.startsWith('ERROR') ? 'text-red-400' : line.startsWith('WARN') ? 'text-amber-400' : ''}>
+                <span className="text-brand mr-2">&gt;</span>{line}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="h-7 shrink-0 flex items-center justify-between gap-3 px-3 sm:px-4 border-t border-black/5 dark:border-white/10 text-[9px] font-bold uppercase tracking-widest opacity-40 bg-white dark:bg-[#0a1124] z-10">
         <span className="truncate">Room {pin} · {active.title || 'Untitled'}</span>

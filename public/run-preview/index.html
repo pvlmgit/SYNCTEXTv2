@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>SyncText — Run code preview</title>
+<style>
+  :root { --brand:#10b981; --bg:#07251f; --panel:#0c352c; --line:rgba(110,231,183,.25); --ink:#ecfdf5; --code:#04110d; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Outfit,Inter,system-ui,sans-serif; background:#04140f; color:var(--ink); padding:24px; }
+  h1 { font-size:14px; letter-spacing:.16em; text-transform:uppercase; margin:0 0 6px; }
+  .sub { opacity:.55; font-size:12px; margin-bottom:20px; }
+  .card { max-width:900px; border:1px solid var(--line); border-radius:14px; overflow:hidden; background:var(--bg); }
+  .cap { font-size:10px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:var(--brand); padding:8px 14px; border-bottom:1px solid var(--line); background:var(--panel); }
+  .bar { display:flex; align-items:center; gap:10px; padding:9px 14px; background:var(--panel); border-bottom:1px solid var(--line); white-space:nowrap; overflow:hidden; }
+  .brand { font-weight:900; letter-spacing:-.04em; font-size:13px; }
+  .brand span { color:var(--brand); }
+  .pin { font-family:ui-monospace,monospace; font-size:10px; opacity:.5; }
+  .sep { width:1px; height:16px; background:var(--line); }
+  .btn { font-size:9px; font-weight:800; letter-spacing:.06em; opacity:.75; padding:3px 1px; }
+  .btn.on { color:var(--brand); }
+  .run { display:inline-flex; align-items:center; gap:7px; height:26px; padding:0 12px; border-radius:8px; background:var(--brand); color:#04241a; font-size:9px; font-weight:900; letter-spacing:.1em; text-transform:uppercase; }
+  .triangle { width:0; height:0; border-top:5px solid transparent; border-bottom:5px solid transparent; border-left:8px solid #04241a; }
+  .spacer { flex:1; }
+  .main { display:flex; min-height:280px; }
+  .side { width:150px; flex:none; border-right:1px solid var(--line); padding:10px; background:rgba(16,185,129,.04); }
+  .side div { font-size:10px; padding:6px 8px; border-radius:6px; background:rgba(16,185,129,.1); margin-bottom:4px; }
+  .editor { flex:1; padding:14px 16px; background:var(--code); font-family:ui-monospace,Consolas,monospace; font-size:11px; line-height:1.7; }
+  .kw { color:#c792ea; } .str { color:#c3e88d; } .fn { color:#82aaff; } .cm { color:#5c7a6b; } .num { color:#f78c6c; }
+  .ln { color:#3d5c50; margin-right:18px; user-select:none; }
+  .out { border-top:1px solid var(--line); background:var(--panel); }
+  .outhead { display:flex; align-items:center; gap:10px; padding:7px 14px; font-size:9px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:var(--brand); }
+  .outhead .x { margin-left:auto; opacity:.5; }
+  .console { padding:6px 16px 12px; font-family:ui-monospace,Consolas,monospace; font-size:11px; line-height:1.7; }
+  .console div { display:flex; gap:10px; }
+  .console .tag { color:var(--brand); }
+  .err { color:#ff8080; }
+  .note { margin-top:14px; font-size:11px; opacity:.6; }
+</style>
+</head>
+<body>
+  <h1>SyncText · Run code</h1>
+  <div class="sub">New Run button appears only in Code mode. Clicking it executes the code in a sandbox and opens an output panel below the editor.</div>
+
+  <div class="card">
+    <div class="cap">Code mode — Run button + output</div>
+    <div class="bar">
+      <div class="brand">SYNCTEXT<span>.</span></div><div class="pin">762503</div><div class="sep"></div>
+      <div class="btn">Undo</div><div class="btn">Redo</div><div class="sep"></div>
+      <div class="btn">Text mode</div><div class="btn on">Code mode</div><div class="btn">Rich mode</div>
+      <div class="spacer"></div>
+      <div class="run"><span class="triangle"></span> Run code</div>
+    </div>
+    <div class="main">
+      <div class="side"><div>main.js</div><div>notes.txt</div></div>
+      <div class="editor">
+        <div><span class="ln">1</span><span class="cm">// click Run to execute</span></div>
+        <div><span class="ln">2</span><span class="kw">const</span> name = <span class="str">"SyncText"</span>;</div>
+        <div><span class="ln">3</span><span class="fn">console.log</span>(<span class="str">"Hello from "</span> + name);</div>
+        <div><span class="ln">4</span><span class="fn">console.log</span>(<span class="str">"2 + 3 ="</span>, <span class="num">2 + 3</span>);</div>
+        <div><span class="ln">5</span></div>
+      </div>
+    </div>
+    <div class="out">
+      <div class="outhead">Output · console <span class="x">close</span></div>
+      <div class="console">
+        <div><span class="tag">&gt;</span> Hello from SyncText</div>
+        <div><span class="tag">&gt;</span> 2 + 3 = 5</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">Errors show in red in the same panel. Output closes with the close control or another Run click.</div>
+</body>
+</html>
